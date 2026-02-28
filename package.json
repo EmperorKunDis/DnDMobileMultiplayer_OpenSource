@@ -1,0 +1,31 @@
+{
+  "name": "dnd-mobile-multiplayer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "D&D 5e Mobile Multiplayer App — GM on tablet, Players on phones with AR maps and AI-powered NPCs",
+  "license": "MIT",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:server": "turbo run dev --filter=@dnd/server",
+    "dev:mobile": "turbo run dev --filter=@dnd/mobile",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "db:migrate": "turbo run db:migrate --filter=@dnd/server",
+    "db:seed": "turbo run db:seed --filter=@dnd/server",
+    "db:studio": "turbo run db:studio --filter=@dnd/server",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.3.0",
+    "typescript": "^5.7.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "packageManager": "npm@10.9.0"
+}

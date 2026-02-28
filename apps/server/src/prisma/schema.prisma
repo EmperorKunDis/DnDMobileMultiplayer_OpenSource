@@ -1,0 +1,426 @@
+// ============================================================
+// D&D Mobile Multiplayer — Complete Database Schema
+// ============================================================
+// PostgreSQL via Prisma ORM
+// Covers: Auth, Campaigns, Sessions, Characters, NPCs,
+//         Maps, Combat, Chat, AI Logs, Inventory, Spells
+// ============================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// AUTH & USERS
+// ============================================
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  username      String   @unique
+  passwordHash  String
+  avatarUrl     String?
+  openrouterKey String?  // encrypted per-user OpenRouter API key
+  role          UserRole @default(PLAYER)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  ownedCampaigns Campaign[]
+  characters     Character[]
+  sessionPlayers SessionPlayer[]
+  chatMessages   ChatMessage[]
+  actionLogs     ActionLog[]
+}
+
+enum UserRole {
+  PLAYER
+  GM
+  ADMIN
+}
+
+// ============================================
+// CAMPAIGNS & SESSIONS
+// ============================================
+
+model Campaign {
+  id          String @id @default(cuid())
+  name        String
+  description String? @db.Text
+  worldLore   String? @db.Text // background lore fed to AI for context
+  gmId        String
+  gm          User   @relation(fields: [gmId], references: [id])
+  imageUrl    String?
+  settings    Json   // campaign-specific rules, homebrew toggles, etc.
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  sessions   Session[]
+  npcs       NPC[]
+  maps       GameMap[]
+  encounters Encounter[]
+  items      CustomItem[]
+  notes      CampaignNote[]
+}
+
+model Session {
+  id          String        @id @default(cuid())
+  campaignId  String
+  campaign    Campaign      @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name        String        // "Session 14: The Dragon's Lair"
+  inviteCode  String        @unique @default(cuid()) // used in QR code / invite link
+  status      SessionStatus @default(PREPARING)
+  gameState   Json          // current scene description, environment, time of day, etc.
+  turnOrder   Json?         // initiative: [{id, name, initiative, isNPC, characterId?, npcId?}]
+  currentTurn Int           @default(0)
+  round       Int           @default(0)
+  activeMapId String?       // currently displayed map
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  players    SessionPlayer[]
+  messages   ChatMessage[]
+  actionLogs ActionLog[]
+  combatLog  CombatLogEntry[]
+}
+
+enum SessionStatus {
+  PREPARING // GM is setting up scenario
+  LOBBY     // players can join via QR/link
+  ACTIVE    // game in progress (exploration/roleplay)
+  COMBAT    // combat encounter active
+  PAUSED    // game paused
+  ENDED     // session finished
+}
+
+model SessionPlayer {
+  id             String   @id @default(cuid())
+  sessionId      String
+  session        Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User     @relation(fields: [userId], references: [id])
+  characterId    String
+  character      Character @relation(fields: [characterId], references: [id])
+  isConnected    Boolean  @default(true)
+  isAIControlled Boolean  @default(false) // true when player disconnects and AI takes over
+  joinedAt       DateTime @default(now())
+
+  @@unique([sessionId, userId])
+}
+
+// ============================================
+// CHARACTERS — Full D&D 5e Character Sheet
+// ============================================
+
+model Character {
+  id               String  @id @default(cuid())
+  userId           String
+  user             User    @relation(fields: [userId], references: [id])
+  name             String
+  race             String  // "Half-Elf", "Mountain Dwarf", etc.
+  subrace          String?
+  className        String  // "Wizard", "Fighter", etc.
+  subclass         String?
+  level            Int     @default(1)
+  experiencePoints Int     @default(0)
+  background       String  // "Sage", "Criminal", etc.
+  alignment        String  // "Chaotic Good", etc.
+  imageUrl         String?
+
+  // Personality (used by AI when controlling disconnected player)
+  backstory        String? @db.Text
+  personalityTraits String? @db.Text
+  ideals           String?
+  bonds            String?
+  flaws            String?
+
+  // === Ability Scores ===
+  strength     Int @default(10)
+  dexterity    Int @default(10)
+  constitution Int @default(10)
+  intelligence Int @default(10)
+  wisdom       Int @default(10)
+  charisma     Int @default(10)
+
+  // === Combat Stats ===
+  maxHitPoints       Int @default(10)
+  currentHitPoints   Int @default(10)
+  temporaryHitPoints Int @default(0)
+  armorClass         Int @default(10)
+  initiative         Int @default(0)
+  speed              Int @default(30) // movement speed in feet
+  hitDice            String // "1d10", "3d8", etc.
+  hitDiceUsed        Int    @default(0)
+  deathSaveSuccesses Int    @default(0)
+  deathSaveFailures  Int    @default(0)
+
+  // === Proficiencies & Skills ===
+  proficiencyBonus    Int  @default(2)
+  savingThrows        Json // ["strength", "constitution"]
+  skills              Json // {"athletics": "proficient", "stealth": "expertise", "perception": "proficient"}
+  languages           Json // ["Common", "Elvish", "Dwarvish"]
+  toolProficiencies   Json? // ["Thieves' Tools", "Herbalism Kit"]
+  armorProficiencies  Json? // ["light", "medium", "shields"]
+  weaponProficiencies Json? // ["simple", "martial"]
+
+  // === Spellcasting ===
+  spellcastingAbility String? // "intelligence", "wisdom", "charisma"
+  spellSaveDC         Int?
+  spellAttackBonus    Int?
+  spellSlots          Json?   // {"1": {"max": 4, "used": 1}, "2": {"max": 3, "used": 0}}
+  preparedSpells      Json?   // ["fireball", "shield", "counterspell"]
+  knownSpells         Json?   // all spells character knows
+  cantrips            Json?   // ["fire-bolt", "prestidigitation"]
+
+  // === Features, Traits & Conditions ===
+  features   Json? // [{name, description, source, usesMax, usesRemaining, rechargeOn}]
+  conditions Json? // ["poisoned", "prone", "blinded"]
+
+  // === Currency ===
+  copperPieces   Int @default(0)
+  silverPieces   Int @default(0)
+  electrumPieces Int @default(0)
+  goldPieces     Int @default(0)
+  platinumPieces Int @default(0)
+
+  // === Meta ===
+  isTemplate Boolean  @default(false) // reusable character template
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  inventory      InventoryItem[]
+  sessionPlayers SessionPlayer[]
+}
+
+model InventoryItem {
+  id          String    @id @default(cuid())
+  characterId String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  name        String
+  description String?   @db.Text
+  quantity    Int       @default(1)
+  weight      Float     @default(0)
+  isEquipped  Boolean   @default(false)
+  isAttuned   Boolean   @default(false)
+  itemType    String    // "weapon", "armor", "potion", "wondrous", "mundane", "scroll", "ring"
+  rarity      String?   // "common", "uncommon", "rare", "very_rare", "legendary", "artifact"
+  properties  Json?     // {damage: "1d8", damageType: "slashing", range: "5ft", versatile: "1d10", ...}
+  srdRef      String?   // reference key to SRD equipment/magic-items data
+  createdAt   DateTime  @default(now())
+}
+
+// ============================================
+// NPCs — AI-Controlled Characters
+// ============================================
+
+model NPC {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name       String
+  race       String
+  occupation String?  // "Blacksmith", "Guard Captain", "Innkeeper", "Merchant"
+  alignment  String?
+  description String? @db.Text // physical appearance description
+  imageUrl    String?
+
+  // === Personality Profile (drives AI dialogue) ===
+  personality   String  @db.Text // detailed personality description for AI
+  motivation    String? @db.Text // what drives this NPC, their goals
+  secrets       String? @db.Text // hidden knowledge — GM only, AI reveals only if earned
+  knownInfo     String? @db.Text // information the NPC can freely share
+  speechPattern String? @db.Text // "speaks in riddles", "formal medieval", "gruff and short"
+  attitude      String? // "friendly", "hostile", "neutral", "suspicious", "fearful"
+
+  // === Combat Stats (for hostile NPCs / monsters) ===
+  isHostile       Boolean @default(false)
+  statBlock       Json?   // full D&D 5e monster stat block from SRD
+  currentHP       Int?
+  maxHP           Int?
+  armorClass      Int?
+  challengeRating String? // "1/4", "1", "5", "20"
+
+  // === AI Behavior ===
+  aiPromptOverride String? @db.Text // custom system prompt override for this specific NPC
+  memoryLog        Json?   // [{sessionId, date, summary}] — what NPC remembers across sessions
+  relationshipMap  Json?   // {characterId: "hostile", characterId2: "trusting"}
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// MAPS & SPATIAL DATA
+// ============================================
+
+model GameMap {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name       String
+  imageUrl   String   // map image (stored in R2 / local)
+  width      Int      // grid width in cells
+  height     Int      // grid height in cells
+  gridSize   Int      @default(5) // feet per grid cell (5ft standard)
+  gridType   String   @default("square") // "square" or "hex"
+
+  // === Dynamic State ===
+  fogOfWar   Json?  // boolean[][] — true = revealed, false = hidden
+  tokens     Json?  // [{id, type, characterId/npcId, name, x, y, size, imageUrl, conditions}]
+  markers    Json?  // [{id, x, y, label, color, icon}] — GM-placed markers/notes
+  walls      Json?  // [{x1, y1, x2, y2}] — line-of-sight blocking walls
+  lighting   Json?  // [{x, y, radius, color, intensity}] — light sources
+
+  // === AR Binding ===
+  arMarkerRef String? // which printed AR marker this map is bound to
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// ENCOUNTERS & COMBAT
+// ============================================
+
+model Encounter {
+  id          String   @id @default(cuid())
+  campaignId  String
+  campaign    Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name        String
+  description String?  @db.Text
+  difficulty  String?  // "easy", "medium", "hard", "deadly"
+  monsters    Json     // [{srdId, name, count, customHP, notes, tactics}]
+  loot        Json?    // [{itemName, quantity, rarity, description}]
+  environment String?  // "forest", "dungeon", "urban", "underground" — fed to AI for narration
+  triggers    Json?    // [{condition, description}] — when encounter triggers
+  isActive    Boolean  @default(false)
+  mapId       String?  // linked map for this encounter
+
+  createdAt DateTime @default(now())
+}
+
+model CombatLogEntry {
+  id         String  @id @default(cuid())
+  sessionId  String
+  session    Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  round      Int
+  turn       Int
+  actorName  String  // who performed the action
+  actorType  String  // "player", "npc", "monster", "environment"
+  actionType String  // "attack", "spell", "movement", "ability", "item", "reaction"
+  actionName String  // "Longsword", "Fireball", "Dash", "Healing Word"
+  target     String? // target name
+  diceRoll   Json?   // {notation: "1d20+5", rolls: [14], total: 19}
+  damage     Json?   // {amount: 28, type: "fire", isCritical: false}
+  healing    Json?   // {amount: 14}
+  result     String  // "hit", "miss", "save_success", "save_fail", or free-text description
+  aiGenerated Boolean @default(false) // was this action decided by AI
+
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// CHAT & ACTION LOGS
+// ============================================
+
+model ChatMessage {
+  id         String      @id @default(cuid())
+  sessionId  String
+  session    Session     @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?       @relation(fields: [userId], references: [id])
+  senderName String      // display name (player char name, NPC name, or "System")
+  type       MessageType
+  content    String      @db.Text
+  isWhisper  Boolean     @default(false)
+  whisperTo  String?     // target userId for private messages
+  metadata   Json?       // dice roll results, item links, spell info, etc.
+
+  createdAt DateTime @default(now())
+}
+
+enum MessageType {
+  CHAT         // normal player chat
+  NARRATION    // GM or AI narration text
+  DICE_ROLL    // dice roll result
+  SYSTEM       // system messages (join/leave/combat start)
+  NPC_DIALOGUE // AI-generated NPC speech
+  ACTION       // character action description ("Thorin swings his axe...")
+  WHISPER      // private message between players or GM->player
+}
+
+model ActionLog {
+  id           String  @id @default(cuid())
+  sessionId    String
+  session      Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId       String?
+  user         User?   @relation(fields: [userId], references: [id])
+  action       String  // "character_moved", "spell_cast", "item_used", "npc_created", "map_changed"
+  details      Json    // action-specific structured data
+  aiTokensUsed Int?    // tokens consumed if AI was involved
+
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// CAMPAIGN NOTES (GM-only)
+// ============================================
+
+model CampaignNote {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  title      String
+  content    String   @db.Text
+  category   String?  // "plot", "npc", "location", "item", "quest", "lore"
+  isSecret   Boolean  @default(true) // hidden from players
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// ============================================
+// CUSTOM / HOMEBREW ITEMS
+// ============================================
+
+model CustomItem {
+  id         String   @id @default(cuid())
+  campaignId String
+  campaign   Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name       String
+  description String  @db.Text
+  itemType    String  // "weapon", "armor", "potion", "wondrous", "mundane"
+  rarity      String  // "common", "uncommon", "rare", "very_rare", "legendary"
+  properties  Json    // {damage, damageType, range, weight, special, attunement, ...}
+  imageUrl    String?
+
+  createdAt DateTime @default(now())
+}
+
+// ============================================
+// AI INTERACTION LOG — tracks all AI calls
+// ============================================
+
+model AIInteractionLog {
+  id               String @id @default(cuid())
+  sessionId        String?
+  campaignId       String?
+  promptType       String // "npc_dialogue", "combat_ai", "narration", "encounter_gen", "player_autopilot", "item_description"
+  promptTokens     Int
+  completionTokens Int
+  model            String // "anthropic/claude-sonnet-4", "meta-llama/llama-3.1-8b-instruct"
+  prompt           String @db.Text
+  response         String @db.Text
+  latencyMs        Int
+  cost             Float? // estimated cost in USD
+
+  createdAt DateTime @default(now())
+
+  @@index([sessionId])
+  @@index([campaignId])
+  @@index([promptType])
+}
