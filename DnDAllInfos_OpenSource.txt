@@ -1,0 +1,168 @@
+Technical Architectures and Legal Frameworks of the Open Source Dungeons and Dragons Ecosystem on GitHub
+The transition of Dungeons & Dragons (D&D) from a traditional tabletop medium to a cornerstone of the digital open-source movement represents one of the most significant shifts in contemporary gaming history. This evolution is not merely a change in how dice are rolled or how character sheets are maintained, but a fundamental restructuring of game data, mechanics, and narrative delivery systems. At the heart of this transformation is GitHub, which serves as the primary repository for thousands of projects that translate the complex, often nebulous rules of the world’s most popular role-playing game into machine-readable formats. The proliferation of these tools is underpinned by a dual foundation of sophisticated data engineering and a complex legal history that has seen the community navigate the transition from restrictive licenses to the relative freedom of Creative Commons. This report provides an exhaustive analysis of the technical and legal structures governing free and open-source D&D resources, examining the mechanisms of data portability, character building architectures, procedural generation logic, and the role of community curation in maintaining this massive digital landscape.
+Legal Infrastructure and the System Reference Document
+The viability of any open-source D&D project is inextricably linked to the legal permissions granted by the intellectual property owner, Wizards of the Coast. For over two decades, the Open Game License (OGL) version 1.0a was the standard framework for third-party development, allowing creators to use the System Reference Document (SRD) as a base ruleset.1 However, the landscape was fundamentally altered with the release of the SRD 5.1 under the Creative Commons Attribution 4.0 International License (CC-BY-4.0).2 This shift provided developers with an irrevocable, standardized, and globally recognized license that removed many of the ambiguities associated with the OGL.3
+The SRD serves as the "source code" for the game, containing the essential mechanics of classes, races, spells, and monsters.3 Yet, it is an intentionally lean document. For example, while the commercial Player’s Handbook offers numerous sub-races and feats, the SRD 5.1 includes only one background, one feat (Grappler), and a single subclass for each class.3 This limitation is not a technical failure but a strategic decision to provide a foundation for new content rather than a replication of the entire game.3 Developers must therefore build extensible systems that allow users to input their own licensed content, a requirement that has shaped the architecture of modern character builders and virtual tabletops.
+Feature of License
+Open Game License (OGL) 1.0a
+Creative Commons (CC-BY-4.0)
+Primary Requirement
+Inclusion of full license text and Section 15
+Attribution as specified in the SRD preamble
+Revocability
+Historically debated; currently considered stable
+Explicitly irrevocable by the licensor
+Scope of Use
+Limited to "Open Game Content"
+Entirety of the licensed document
+Modification Rights
+Permitted within OGL constraints
+Fully permitted with attribution
+Commercialization
+Permitted
+Permitted
+
+The management of "Product Identity" is a recurring technical hurdle in open-source repositories. Wizards of the Coast retains exclusive rights to specific trademarks and "Proper Names," such as the Underdark, the Red Wizards of Thay, and iconic creatures like the Beholder.1 Projects like cc-srd5 by oznogon undertake the rigorous task of scrubbing these terms from the SRD to protect third-party developers from trademark infringement.4 This process involves replacing proprietary terms with generic descriptors and fixing the pervasive typographical errors found in the original first-party PDFs.4 The resulting data sets are not only legally safer but technically superior, offering the tagged, accessible structures that original PDF releases often lack.4
+Data Engineering and Format Portability
+The core challenge of digitizing D&D lies in the conversion of prose-heavy rulebooks into structured data formats that can be ingested by web applications, mobile tools, and Discord bots. The GitHub ecosystem excels in this area, providing the SRD in various formats, each serving distinct technical needs. JSON has emerged as the industry standard for web-based tools due to its native compatibility with JavaScript frameworks, while YAML is often utilized for human-readable configuration files, and Markdown is the preferred choice for documentation and note-taking integrations.5
+Repositories such as BTMorton/dnd-5e-srd and adventurerscodex/data represent the primary clearinghouses for this data.5 The structure of these repositories is designed to facilitate programmatic access. For instance, the BTMorton project provides both aggregated files for full-system integration and modular folders for specific categories like spells, monsters, and classes.5 This modularity allows developers to build "lean" applications that only load the necessary data subsets, reducing memory overhead in performance-sensitive environments like mobile browsers.
+Data Format
+Technical Strength
+Common Implementation in D&D Tools
+JSON
+Fast parsing; hierarchical structure
+REST APIs; character sheet state management
+YAML
+High readability; low syntax noise
+Configuration for generators; static site builders
+Markdown
+Universal compatibility; human-friendly
+Campaign wikis; Obsidian.md plugins; READMEs
+TypeScript
+Type safety; code-as-documentation
+Dice rollers; rule engine logic; VTT modules
+
+The evolution toward Markdown-based rulebooks is particularly notable. With the rise of the "Personal Knowledge Management" movement, tools like Obsidian.md have become central to the Dungeon Master's workflow. The cc-srd5 project converts the SRD into a highly navigable Markdown database, featuring rich internal linking between mechanics.4 When a DM views a spell in this format, keywords like "Concentration" or "Evocation" are often linked to their respective definitions within the rules, creating a hyperlinked compendium that is far more efficient than a physical book or a static PDF. This trend toward "Linked Data" in the TTRPG space mirrors broader developments in web architecture, where the value of information is defined by its connectivity.
+Character Building Architectures and Logic
+Character management is the most interactive and complex component of the D&D digital stack. A character builder must manage a vast array of dependencies: a change in level might trigger new proficiencies, which in turn recalculate skill bonuses and saving throws. Several major open-source projects have tackled this problem with varying architectural philosophies.
+The Aurora Character Builder has long been a staple of the community, characterized by its modular "Elements" system.7 Rather than hard-coding character options, Aurora uses XML-based files to define classes, races, and items. This allows the community to maintain separate repositories for official content, partnered third-party work, and homebrew material, ensuring the core application remains legally compliant while providing users with immense flexibility.8 The project is currently transitioning into "Project Starlights," a web-based evolution utilizing.NET 10, React, and Vite.9 This move to a "Modular Monolith" architecture reflects the need for modern TTRPG tools to be cloud-accessible and responsive across devices, moving away from the platform-locked desktop applications of the previous decade.9
+
+Character Tool
+Licensing
+Tech Stack
+Unique Capability
+Adventurer’s Codex
+GPL-3.0
+JavaScript/Nginx
+Real-time party synchronization and chat.10
+Aurora (Starlights)
+MIT
+.NET 10 / React
+High modularity through "Elements" packs.9
+Flare
+MIT
+TypeScript/Vue
+User-friendly tracking for existing characters.12
+Sheetmaker
+Custom
+JavaScript
+System-agnostic custom sheet creation.13
+
+The Adventurer’s Codex project represents a different approach, focusing on the social and collaborative aspects of the game.10 Released under the GPL-3.0 license, it provides a unified platform where DMs and players can track combat, manage inventories, and communicate in real-time.11 The technical robustness of Adventurer’s Codex is noteworthy; it maintains a dedicated User Acceptance Testing (UAT) framework on GitHub, utilizing Python and Selenium to automate testing across Chrome, Firefox, and Safari.14 This emphasis on automated quality assurance is rare in the hobbyist space and contributes to the platform's reputation for reliability in live-play sessions.
+For users seeking more lightweight solutions, projects like Flare serve as companion apps rather than full builders.12 Flare is designed to sync with character files generated in other tools, providing a streamlined UI for tracking "ephemeral" resources during a game, such as hit points, spell slots, and condition durations.12 This separation of concerns—where one tool handles the complex logic of character creation and another handles the high-frequency updates of live play—is an increasingly common architectural pattern in the D&D open-source community.
+Procedural Narrative Generation and World Building
+One of the most innovative applications of open-source code in D&D is the use of procedural generation to automate the creation of narrative content. These tools move beyond simple random tables to create cohesive, logically consistent worlds and stories.
+Eigengrau's Essential Establishment Generator (EEEG) stands as a premier example of this technology.15 Built using Twine and the Sugarcube 2 language, EEEG generates thousands of unique towns, NPCs, and plot hooks.17 Its primary innovation is its "out of the box" utility: rather than providing a list of statistics, it produces narrative prose that a Dungeon Master can read directly to their players.17 This requires a complex linguistic engine that can maintain context across generated paragraphs, ensuring that an NPC’s personality, the town’s economy, and the current political climate are all reflected in the generated descriptions.
+The mathematical logic of these generators is often grounded in realistic demographics. For instance, kingdom generators like Dominia and Dynastia from the OpenDnD collection use node-based architectures to simulate the historical development of lineages and settlements.18 These tools allow DMs to generate "deep lore" on the fly, providing a sense of historical weight to their campaigns without the need for manual preparation. The integration of such tools into the DM’s toolkit represents a shift toward "Computer-Aided Storytelling," where the algorithm handles the administrative burden of world-building, leaving the human narrator free to focus on character interaction and plot.
+
+Generator Tool
+Category
+Output Type
+Primary Technology
+EEEG
+Narrative / Town
+Descriptive Prose
+Twine / Sugarcube 2.17
+Dynastia
+History / Dynasty
+Family Trees / Lore
+Node-CLI / JavaScript.18
+Dominia
+World Building
+Kingdoms / Cities
+Node-CLI / JavaScript.18
+Nomina
+Name Generation
+Fantasy Names
+TypeScript.20
+
+The procedural generation of maps and dungeons is another highly active area of development. Tools like Dungeon Map Doodler and Azgaar's Fantasy Map Generator are frequently cited in curation lists like awesome-dnd as essential resources for visual storytelling.21 These applications often leverage browser-based canvas rendering to provide interactive, customizable maps that can be exported directly for use in virtual tabletops. The complexity of these generators is significant; they must manage terrain elevation, climate simulation, and political borders, all while ensuring the resulting map is aesthetically pleasing and functional for gameplay.
+Virtual Tabletops and Extensible Ecosystems
+Virtual Tabletops (VTTs) have become the primary environment for D&D play, and their success is largely driven by their extensibility through open-source modules. Foundry VTT, in particular, has fostered a massive developer community on GitHub, where thousands of modules are hosted to provide everything from 3D dice to automated combat mechanics.22
+The Moulinette core module is a central pillar of the Foundry ecosystem, acting as a gateway for creative assets.23 It allows users to search and import images, sounds, and scenes from a variety of sources, including game-icons.net and Devin’s Token Site.23 The module’s architecture is designed to manage the "last mile" of content delivery, handling the indexing and display of assets that are often licensed under Creative Commons.23 For example, the icons provided by game-icons.net are distributed under CC-BY-3.0, and Moulinette provides the necessary attribution and search capabilities to make these thousands of icons useful within a game session.23
+Other specialized modules like Token Studio and the Beneos Module focus on the creation and management of specific asset types.25 Token Studio allows DMs to create custom tokens by layering frames over images, while the Beneos Module provides a database of high-quality battlemaps and tokens that integrate directly with SRD rules.25 The proliferation of these modules on GitHub allows for a "Boutique VTT" experience, where DMs can assemble a highly customized set of tools that fit their specific DMing style, whether they focus on tactical combat, atmospheric immersion, or narrative flow.
+Technical Infrastructure and Developer Utilities
+Beyond user-facing applications, a significant portion of the D&D open-source world consists of "infrastructure" tools that enable the development of other software. These utilities handle the fundamental math and data processing required for the game.
+The ttrpg-convert-cli is a critical tool for data migration and preparation.27 It allows developers to convert source data—often from community-maintained sites like 5eTools—into formatted Markdown and JSON suitable for use in local applications or Obsidian vaults.27 Its command-line interface provides advanced features like index generation, which creates all-index.json files that serve as the "manifest" for a game’s entire compendium.27 This level of tooling is essential for maintaining the high-quality data sets that power the rest of the ecosystem.
+Dice rolling libraries are another foundational element. Projects like dice_roller provide TypeScript implementations of complex rolling logic, supporting the myriad of variants used in D&D, such as advantage/disadvantage, exploding dice, and rerolling ones.12 The math of dice rolling is often more complex than it appears; for instance, calculating the probability of a success on an advantage roll requires evaluating:
+
+where  is the probability of success on a single die. Libraries that can handle these calculations efficiently and reliably are the unsung heroes of the digital TTRPG space, powering everything from character sheets to Discord bots.
+Community Curation and the "Awesome" Movement
+The sheer volume of D&D-related content on GitHub makes curation a vital service. The "Awesome D&D" list by flamableconcrete is the definitive resource for navigating this space, providing a curated, categorized directory of the best tools and repositories.21 This list is not just a collection of links but a living document that reflects the current state of the art in the community.
+Curation lists categorize resources into functional groups, such as "Mega Resources," "Web Tools," "Campaign Tracking," and "Developer Tools".21 This structure helps newcomers find high-quality, maintained projects while filtering out abandoned or low-quality repositories. Other specialized lists, such as Awesome Hexcrawl and Awesome Tabletop RPGs, focus on niche areas of the hobby, providing deep dives into specific styles of play or alternative game systems that use the open-source model.29
+
+Curation List
+Primary Focus
+Notable Included Projects
+Awesome D&D
+General 5e Resources
+D&D Beyond, 5E SRD, Kanka, Roll20 Builder.21
+Awesome Hexcrawl
+Sandbox / Hex Maps
+Worldographer, Hextml, One Page Dungeon.29
+Awesome TTRPGs
+Open Systems / SRDs
+Fate, Ironsworn, Cairn, Aurora Engine.30
+Ultimate Awesome
+Developer Libraries
+C++ frameworks,.NET libraries, Unity tools.31
+
+The importance of these lists cannot be overstated. In an ecosystem where a single search for "D&D" on GitHub returns thousands of results, the community's effort to vet and organize these resources is what makes the open-source model sustainable for the average player. It creates a feedback loop where high-quality projects receive more attention and contributors, leading to further improvement and innovation.
+Future Horizons: The 2024 SRD and AI Integration
+The D&D open-source community is currently entering a new phase of development driven by two major factors: the release of the 2024 revised rules and the advent of large language models. The updated SRD 5.2, reflecting the 2024 core rulebooks, has already begun to appear in repositories like scry.quest and the rag-dataset-builder.32 This transition requires a massive re-engineering effort, as developers must update their data schemas to accommodate changes in class features, spells, and weapon masteries while maintaining compatibility with the 2014 rules for groups that choose not to switch.
+The integration of AI is perhaps the most transformative frontier. The rag-dataset-builder project on GitHub is specifically designed to create high-quality Question-Answering (QA) datasets from the SRD 5.2.1.33 These datasets are used to evaluate Retrieval-Augmented Generation (RAG) systems, essentially training AI models to be accurate "Rules Lawyers" that can answer complex mechanical questions with high precision.33 This suggests a future where D&D tools are not just static repositories of data but active, intelligent assistants that can help DMs run games, generate narrative content in real-time, and manage the complex rules interactions of high-level play.
+As the community continues to build on the foundation of the Creative Commons SRD, the boundaries between official and community-created tools will continue to blur. The GitHub ecosystem has effectively decentralized the development of D&D software, ensuring that the game remains accessible and adaptable regardless of the corporate strategies of any single publisher. The ongoing commitment to open-source principles—transparency, collaboration, and data portability—ensures that the digital future of Dungeons & Dragons is as vibrant and limitless as the game itself.
+Citovaná díla
+System Reference Document 5.1 - Wizards, použito února 28, 2026, https://media.wizards.com/2016/downloads/DND/SRD-OGL_V5.1.pdf
+Legal Information - 5th Edition SRD - 5thSRD, použito února 28, 2026, https://5thsrd.org/license/
+SRD v5.2.1 - System Reference Document - D&D Beyond, použito února 28, 2026, https://www.dndbeyond.com/srd
+oznogon/cc-srd5: CC-BY-4.0 SRD 5.1 in Markdown - GitHub, použito února 28, 2026, https://github.com/oznogon/cc-srd5
+BTMorton/dnd-5e-srd: The Dungeons and Dragons 5th ... - GitHub, použito února 28, 2026, https://github.com/BTMorton/dnd-5e-srd
+adventurerscodex/data: A collection of data files for OGL ... - GitHub, použito února 28, 2026, https://github.com/adventurerscodex/data
+Aurora - GitHub, použito února 28, 2026, https://github.com/aurorabuilder
+FreshRoyal - GitHub, použito února 28, 2026, https://github.com/FreshRoyal
+swdriessen/starlights: A work-in-progress project intended as an online toolset to enhance tabletop role‑playing games. “Aurora Online” - GitHub, použito února 28, 2026, https://github.com/swdriessen/starlights
+jkrooskos/charactersheet: A tool to help D&D 5e players keep their ducks in a row. - GitHub, použito února 28, 2026, https://github.com/jkrooskos/charactersheet
+adventurerscodex/adventurerscodex: Experience the next ... - GitHub, použito února 28, 2026, https://github.com/adventurerscodex/adventurerscodex
+Egorobi/Flare: An open source character sheet for D&D - GitHub, použito února 28, 2026, https://github.com/Egorobi/Flare
+aveswoods/sheetmaker: Custom character sheets builder for TTRPG's - GitHub, použito února 28, 2026, https://github.com/aveswoods/sheetmaker
+adventurerscodex/uat: Selenium testing for Adventurer's Codex - GitHub, použito února 28, 2026, https://github.com/adventurerscodex/uat
+town-generator · GitHub Topics, použito února 28, 2026, https://github.com/topics/town-generator
+dnd · GitHub Topics, použito února 28, 2026, https://github.com/topics/dnd
+ryceg/Eigengrau-s-Essential-Establishment-Generator: A ... - GitHub, použito února 28, 2026, https://github.com/ryceg/Eigengrau-s-Essential-Establishment-Generator
+dungeon · GitHub Topics, použito února 28, 2026, https://github.com/topics/dungeon?l=javascript
+worldbuilding · GitHub Topics, použito února 28, 2026, https://github.com/topics/worldbuilding?l=javascript&o=desc&s=forks
+world-building · GitHub Topics, použito února 28, 2026, https://github.com/topics/world-building
+flamableconcrete/awesome-dnd: Resources for Dungeons ... - GitHub, použito února 28, 2026, https://github.com/flamableconcrete/awesome-dnd
+at 5.3.x · foundryvtt/dnd5e - GitHub, použito února 28, 2026, https://github.com/foundryvtt/dnd5e?search=1
+SvenWerlen/moulinette-core: FoundryVTT module which provides a set of tools for DMs for managing assets. - GitHub, použito února 28, 2026, https://github.com/SvenWerlen/moulinette-core
+fvtt-fria-ligan/blade-runner-foundry-vtt - GitHub, použito února 28, 2026, https://github.com/fvtt-fria-ligan/blade-runner-foundry-vtt
+PhilsModules/phils-token-studio: The definitive modern, high-performance token editor module. - GitHub, použito února 28, 2026, https://github.com/PhilsModules/phils-token-studio
+BeneosBattlemaps/beneos-module - GitHub, použito února 28, 2026, https://github.com/BeneosBattlemaps/beneos-module
+ebullient/ttrpg-convert-cli: Utility to convert JSON data (for content you own) from 5etools or pf2etools into Obsidian-friendly Markdown. - GitHub, použito února 28, 2026, https://github.com/ebullient/ttrpg-convert-cli
+Ben Morton BTMorton - GitHub, použito února 28, 2026, https://github.com/BTMorton
+HextoryWorld/Awesome-Hexcrawl: :world_map - GitHub, použito února 28, 2026, https://github.com/HextoryWorld/Awesome-Hexcrawl
+Zireael07/awesome-tabletop-rpgs: Awesome list of free and/or open source tabletop RPGs, použito února 28, 2026, https://github.com/Zireael07/awesome-tabletop-rpgs
+andrew/ultimate-awesome: Every awesome list on every topic, including awesome lists of awesome lists, updated daily. - GitHub, použito února 28, 2026, https://github.com/andrew/ultimate-awesome
+mikeblum/scry.quest: roll for initative! - GitHub, použito února 28, 2026, https://github.com/mikeblum/scry.quest
+datapizza-labs/rag-dataset-builder: Build high-quality QA datasets for evaluating RAG systems - GitHub, použito února 28, 2026, https://github.com/datapizza-labs/rag-dataset-builder
