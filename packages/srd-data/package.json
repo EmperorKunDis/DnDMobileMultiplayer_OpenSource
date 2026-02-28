@@ -1,0 +1,10 @@
+{
+  "name": "@dnd/srd-data",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Parsed SRD 5e data (spells, monsters, equipment, classes, races)",
+  "main": "index.js",
+  "scripts": {
+    "build": "echo 'Static JSON data — no build needed'"
+  }
+}
