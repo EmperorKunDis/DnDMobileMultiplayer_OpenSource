@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "D&D Multiplayer",
+    "slug": "dnd-multiplayer",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "dnd-multiplayer",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1a1a2e"
+    },
+    "assetBundlePatterns": ["**/*"],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.dndmultiplayer.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "D&D Multiplayer needs camera access to scan QR codes and for AR features."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#1a1a2e"
+      },
+      "package": "com.dndmultiplayer.app",
+      "permissions": ["CAMERA"]
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow D&D Multiplayer to scan QR codes and use AR features."
+        }
+      ],
+      "expo-haptics"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
